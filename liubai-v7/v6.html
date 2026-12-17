@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f6f3">
+<title>留白之間 — KH DESIGN 3D 空間展示</title>
+<meta name="description" content="留白之間雙島協作工作室的互動3D模型。">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<header>
+<div class="identity"><div class="brand"><span class="brand-mark">KH</span><span class="wordmark">DESIGN</span></div><div class="separator"></div><div class="project">留白之間 <small>雙島協作工作室</small></div></div>
+<div class="header-right"><span class="version">互動空間設計系統</span><button id="full" class="quiet" aria-label="全螢幕" title="全螢幕">⛶ <span>全螢幕</span></button></div>
+</header>
+<div class="workspace-bar">
+<div class="mode-group" role="group" aria-label="操作模式"><button id="browseMode" aria-pressed="true" disabled>空間瀏覽</button><button id="designToggle" disabled aria-pressed="false">設計編輯</button><button id="walkToggle" disabled aria-pressed="false">室內漫遊</button></div>
+<div class="view-buttons" role="group" aria-label="觀看視角"><button data-view="iso" aria-pressed="true">軸測</button><button data-view="top" aria-pressed="false">平面</button><button data-view="persp" aria-pressed="false">透視</button></div>
+<div class="history-group"><button id="designUndo" disabled title="Ctrl+Z">復原</button><button id="designRedo" disabled title="Ctrl+Shift+Z">重做</button></div>
+</div><main>
+<aside class="spaces" aria-label="空間分區">
+<div id="spaceOverview"><div class="section-head"><h2>空間分區</h2><span>6 區</span></div>
+<div id="roomList" class="room-list"></div>
+<div class="space-foot"><button id="clearSelection" class="outline">取消選取</button></div></div><section class="scene-objects"><h2>模型構件</h2><label class="select-label" for="objectSelect">依類別選擇</label><select id="objectSelect" disabled><option value="">選擇模型構件</option></select><div id="objectTree"></div></section>
+
+</aside>
+<section class="stage" id="stage" aria-label="3D模型展示區">
+<div id="viewport" tabindex="0" aria-label="可旋轉與縮放的3D模型"><img id="fallback" src="./assets/preview.png" alt="留白之間實際模型剖切預覽"></div>
+<div class="stage-label"><span class="live-dot"></span><span id="status" role="status">載入模型中…</span></div>
+<div class="orientation" id="orientation" aria-hidden="true"><span>N</span><span class="needle">▲</span></div>
+<div class="loading" id="loading"><div class="loading-inner"><div class="load-title" id="loadTitle">正在載入 3D 模型</div><div class="progress"><div id="progress"></div></div><p id="loadText">準備場景與材質</p></div></div>
+<div class="tool-modes" role="group" aria-label="模型工具"><button id="selectTool" aria-pressed="true" disabled>選取 / 旋轉</button><button id="moveTool" aria-pressed="false" disabled>移動家具</button><button id="panTool" aria-pressed="false" disabled>平移視角</button></div>
+<div class="compare-box"><span id="compareLabel">目前方案</span><button id="compareToggle" disabled aria-pressed="false">查看原始</button></div>
+
+<div id="walkHud" hidden>
+<div class="walk-loc"><span>第一人稱 · 1.60 m</span><strong id="walkLocation">接待交流區</strong><small id="walkMessage" role="status">自由漫遊</small></div>
+<div class="walk-map"><canvas id="miniMap" width="180" height="135" aria-label="室內漫遊位置圖"></canvas></div>
+<div class="crosshair" aria-hidden="true"></div>
+<div class="walk-controls" role="group" aria-label="漫遊方向控制"><button data-walk="forward" aria-label="前進">↑</button><div><button data-walk="left" aria-label="向左移動">←</button><button data-walk="back" aria-label="後退">↓</button><button data-walk="right" aria-label="向右移動">→</button></div></div>
+<div class="walk-actions"><button id="tourToggle" aria-pressed="false">自動導覽</button><button id="walkReset">回到入口</button></div>
+</div>
+<div id="selectionBox" hidden></div><div id="pin" hidden><span></span><b></b></div>
+<button class="exit-full" id="exitFull" aria-label="離開全螢幕">✕</button><div class="toolbar" role="group" aria-label="模型操作">
+<button id="zoomIn" aria-label="放大" title="放大">＋</button><button id="zoomOut" aria-label="縮小" title="縮小">−</button><button id="reset" aria-label="回到原始視角" title="重設視角">↺ <span>重設</span></button><button id="rotate" aria-pressed="false" title="自動旋轉">⟳ <span>自動旋轉</span></button>
+</div>
+<div class="hint" id="hint">拖曳旋轉 · 點選構件 · 滾輪縮放</div>
+</section>
+<aside class="panel" aria-label="視角與模型設定">
+<section class="inspector" aria-label="空間與物件資訊">
+<div class="section-head"><h2>空間資訊</h2><button id="clearDetail" class="text-button" title="取消選取">清除</button></div>
+<div id="detail" aria-live="polite"></div>
+
+</section>
+<section id="designPanel" hidden aria-label="家具與材質編輯">
+<div class="section-head"><h2>設計屬性</h2></div>
+<select id="designObject" hidden aria-label="選擇家具"><option value="">選擇家具</option></select><p id="editEmpty" class="design-note">先在模型或左側清單選取家具，即可調整位置與材質。</p>
+<div id="designProps" hidden>
+<div class="design-title"><strong id="designName"></strong><button id="designResetObject" class="text-button">恢復此件</button></div>
+<div class="design-coordinate" id="designCoords"></div>
+<h3 class="design-subtitle">位置與旋轉</h3>
+<div class="numeric-grid"><label>左右偏移 (cm)<input id="posX" type="number" step="5"></label><label>前後偏移 (cm)<input id="posZ" type="number" step="5"></label><label>旋轉 (°)<input id="posAngle" type="number" step="15"></label></div>
+<p class="design-note">選擇「移動」後拖曳家具，或輸入精確偏移。方向鍵微調 10 cm。</p>
+<div class="edit-direction" role="group" aria-label="平面方向移動">
+<button data-edit="north" aria-label="向北移動 10 公分">北</button>
+<div><button data-edit="west" aria-label="向西移動 10 公分">西</button><button data-edit="south" aria-label="向南移動 10 公分">南</button><button data-edit="east" aria-label="向東移動 10 公分">東</button></div>
+</div>
+<h3 class="design-subtitle">家具旋轉 <small>每次 15°</small></h3>
+<div class="edit-rotate"><button data-edit="ccw">逆時針</button><button data-edit="cw">順時針</button></div>
+<h3 class="design-subtitle">主要表面材質</h3>
+<label class="select-label" for="materialType">表面貼圖</label><select id="materialType"><option value="original">原材質貼圖</option><option value="wood">木紋</option><option value="stone">石紋</option><option value="fabric">布紋</option><option value="plain">純色</option></select>
+<h3 class="design-subtitle">表面配色</h3>
+<div id="surfaceList" class="surface-list"></div>
+<label class="custom-color">自訂色彩<input type="color" id="surfaceColor" value="#c4a47e"></label>
+<label class="select-label" for="surfaceFinish">表面光澤</label><select id="surfaceFinish"><option value="original">原始質感</option><option value="matte">霧面</option><option value="satin">半光</option><option value="gloss">亮面</option></select>
+<button id="resetSurface" class="outline">恢復方案材質</button>
+</div>
+<h3 class="design-subtitle">整體材質方案</h3><div id="schemeList" class="scheme-list"></div>
+<p class="design-note">木紋、石材與布料為模擬貼圖。</p>
+<p class="design-feedback" id="designFeedback" role="status">選取家具開始調整。</p>
+<div class="design-save"><button id="resetDesign" class="outline">還原原始設計</button><button id="exportDesign" class="outline">匯出方案資料</button></div>
+<p class="design-note" id="designSaved">變更暫存於此瀏覽器，不會覆蓋原始模型。</p>
+</section>
+<section class="settings"><h2>模型顯示</h2><label class="switch-row"><span>剖切展示<small>隱藏指定牆面，便於查看配置</small></span><input id="cutaway" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+<label class="switch-row"><span>燈具模型</span><input id="lights" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+<label class="switch-row"><span>家具模型</span><input id="furniture" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label></section>
+<section id="walkGuide" class="settings" hidden><h2>空間導覽</h2><div id="tourStops" class="tour-stops"></div><p class="walk-note">視高 1.60 m；以重建幾何近似碰撞，進入漫遊時示意開門及補充天花。非精確通行或法規檢測。</p></section>
+<section class="settings info"><h2>模型資訊</h2><dl><div><dt>家具</dt><dd>36 件</dd></div><div><dt>門窗</dt><dd>8 樘</dd></div><div><dt>參考淨面積</dt><dd>104.45 m²</dd></div></dl><p>依 W5 圖說重建，非原生 Revit／IFC 匯出。淨面積為原圖說記錄。</p></section>
+<a class="download" href="./assets/studio.glb" download="留白之間_W5圖說重建.glb">下載原始 3D 模型（GLB）</a>
+</aside>
+</main>
+
+<script type="module" src="./viewer.js"></script>
+</body></html>
